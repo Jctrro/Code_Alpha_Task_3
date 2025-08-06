@@ -105,7 +105,6 @@
     </div>
   </div>
   <script>
-    // Calculator core logic
     const screen = document.getElementById('screen');
     const btns = document.querySelectorAll('.btns button[data-action]');
     const calcEl = document.querySelector('.calc');
@@ -168,7 +167,6 @@
       };
     });
 
-    // Keyboard support
     calcEl.tabIndex = 0;
     calcEl.addEventListener('keydown', e => {
       if ((e.key >= '0' && e.key <= '9')) inputDigit(e.key);
@@ -182,8 +180,8 @@
     });
 
     updateScreen();
-    // Autofocus for instant keyboard use
     setTimeout(()=>calcEl.focus(), 200);
   </script>
 </body>
 </html>
+
