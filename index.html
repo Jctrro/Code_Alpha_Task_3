@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Basic Calculator</title>
+  <style>
+    body {
+      background: #f4f5fa;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .calc {
+      background: white;
+      padding: 2em 1.5em 1.25em 1.5em;
+      border-radius: 18px;
+      box-shadow: 0 0 32px #ccc6;
+      width: 315px;
+      max-width: 95vw;
+    }
+    .screen {
+      background: #eaeaea;
+      padding: 1em 0.75em;
+      border-radius: 10px;
+      font-size: 2em;
+      text-align: right;
+      margin-bottom: 1rem;
+      width: 100%;
+      min-height: 2.5em;
+      overflow-x: auto;
+      box-sizing: border-box;
+      word-break: break-all;
+    }
+    .btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.7em;
+    }
+    button {
+      font-size: 1.2em;
+      padding: 18px 0;
+      border-radius: 10px;
+      border: none;
+      background: #eff1f7;
+      color: #323343;
+      transition: background 0.12s;
+      cursor: pointer;
+      font-weight: 500;
+      outline: none;
+      user-select: none;
+    }
+    button:active,
+    button.op:active {
+      background: #c8f0e3 !important;
+    }
+    button.op {
+      background: #d2e4fd;
+      color: #2052bb;
+    }
+    button.eq {
+      background: #4cc284;
+      color: white;
+      font-weight: bold;
+    }
+    button.clr {
+      background: #ffefea;
+      color: #d6603f;
+      font-weight: bold;
+    }
+    @media (max-width: 420px) {
+      .calc {
+        width: 100vw;
+        padding: 1.2em 0.3em 1em 0.3em;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="calc" tabindex="0">
+    <div class="screen" id="screen">0</div>
+    <div class="btns">
+      <button class="clr" data-action="clear">C</button>
+      <button class="op" data-action="divide">÷</button>
+      <button class="op" data-action="multiply">×</button>
+      <button class="op" data-action="subtract">−</button>
+      <button data-action="7">7</button>
+      <button data-action="8">8</button>
+      <button data-action="9">9</button>
+      <button class="op" data-action="add">+</button>
+      <button data-action="4">4</button>
+      <button data-action="5">5</button>
+      <button data-action="6">6</button>
+      <button class="eq" data-action="equals" rowspan="2">=</button>
+      <button data-action="1">1</button>
+      <button data-action="2">2</button>
+      <button data-action="3">3</button>
+      <button style="visibility: hidden"></button>
+      <button data-action="0" style="grid-column: span 2;">0</button>
+      <button data-action="dot">.</button>
+    </div>
+  </div>
+  <script>
+    // Calculator core logic
+    const screen = document.getElementById('screen');
+    const btns = document.querySelectorAll('.btns button[data-action]');
+    const calcEl = document.querySelector('.calc');
+    let current = '0', prev = null, operator = null, justEvaluated = false;
+
+    function updateScreen() {
+      screen.textContent = current;
+    }
+
+    function clearAll() {
+      current = '0'; prev = null; operator = null; justEvaluated = false;
+      updateScreen();
+    }
+
+    function inputDigit(d) {
+      if (justEvaluated) { current = d; justEvaluated = false; }
+      else if (current === '0') current = d;
+      else current += d;
+      updateScreen();
+    }
+
+    function inputDot() {
+      if (justEvaluated) { current = '0.'; justEvaluated = false; }
+      else if (!current.includes('.')) current += '.';
+      updateScreen();
+    }
+
+    function inputOperator(op) {
+      if (operator && !justEvaluated) compute();
+      prev = current;
+      operator = op;
+      justEvaluated = false;
+      current = '';
+    }
+
+    function compute() {
+      let n1 = parseFloat(prev), n2 = parseFloat(current || prev);
+      let result;
+      switch(operator) {
+        case 'add': result = n1 + n2; break;
+        case 'subtract': result = n1 - n2; break;
+        case 'multiply': result = n1 * n2; break;
+        case 'divide': result = n2 === 0 ? 'Error' : n1 / n2; break;
+        default: return;
+      }
+      current = (result === 'Error') ? result : +parseFloat(result.toFixed(10));
+      operator = null;
+      justEvaluated = true;
+      updateScreen();
+    }
+
+    btns.forEach(btn => {
+      btn.onclick = () => {
+        const action = btn.getAttribute('data-action');
+        if (btn.classList.contains('clr')) clearAll();
+        else if (btn.classList.contains('eq')) { if (operator) compute(); }
+        else if (btn.classList.contains('op')) inputOperator(action);
+        else if (action === 'dot') inputDot();
+        else inputDigit(action);
+      };
+    });
+
+    // Keyboard support
+    calcEl.tabIndex = 0;
+    calcEl.addEventListener('keydown', e => {
+      if ((e.key >= '0' && e.key <= '9')) inputDigit(e.key);
+      else if (e.key === '.') inputDot();
+      else if (e.key === '+' || e.key === 'Add') inputOperator('add');
+      else if (e.key === '-' || e.key === 'Subtract') inputOperator('subtract');
+      else if (e.key === '*' || e.key === 'Multiply') inputOperator('multiply');
+      else if (e.key === '/' || e.key === 'Divide') inputOperator('divide');
+      else if (e.key === 'Enter' || e.key === '=') { if (operator) compute(); }
+      else if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') clearAll();
+    });
+
+    updateScreen();
+    // Autofocus for instant keyboard use
+    setTimeout(()=>calcEl.focus(), 200);
+  </script>
+</body>
+</html>
